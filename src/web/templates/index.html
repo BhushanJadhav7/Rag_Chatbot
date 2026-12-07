@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Studio — Local AI Workspace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-logo">R</div>
+          <div class="brand-text">
+            <h1>RAG Studio</h1>
+            <span class="subtitle">Local Agentic Workspace</span>
+          </div>
+        </div>
+        <span class="status-badge {{ 'online' if health.status == 'ok' else 'offline' }}">
+          <span class="dot"></span>
+          {{ 'Online' if health.status == 'ok' else 'Offline' }}
+        </span>
+      </div>
+
+      <div class="model-strip">
+        <div class="model-chip" title="Chat LLM">
+          <span class="chip-label">LLM</span>
+          <span class="chip-val">{{ health.chat_model }}</span>
+        </div>
+        <div class="model-chip" title="Embedding Model">
+          <span class="chip-label">Embed</span>
+          <span class="chip-val">{{ health.embed_model }}</span>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- PDF Upload -->
+        <section class="card">
+          <div class="card-title">Upload PDFs</div>
+          <form id="pdf-form">
+            <label class="dropzone" id="dropzone" for="pdf-input">
+              <input type="file" id="pdf-input" name="files" accept=".pdf" multiple hidden />
+              <div class="dropzone-icon">📄</div>
+              <div class="dropzone-text" id="dropzone-text">
+                Drop PDFs here or <span>browse</span>
+              </div>
+            </label>
+            <button type="submit" class="btn btn-primary full" id="pdf-submit">
+              Index PDFs
+            </button>
+          </form>
+          <div id="pdf-status" class="feedback"></div>
+        </section>
+
+        <!-- URL Ingestion -->
+        <section class="card">
+          <div class="card-title">Add Web Pages</div>
+          <form id="url-form">
+            <textarea
+              id="url-input"
+              rows="2"
+              placeholder="https://example.com/docs&#10;(one URL per line)"
+            ></textarea>
+            <button type="submit" class="btn btn-secondary full" id="url-submit">
+              Index URLs
+            </button>
+          </form>
+          <div id="url-status" class="feedback"></div>
+        </section>
+
+        <!-- Indexed Sources -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Knowledge Base</span>
+            <span id="chunk-count" class="count-pill">{{ total_chunks }} chunks</span>
+          </div>
+          <ul id="sources-list" class="sources-list">
+            {% if sources %}
+              {% for src in sources %}
+                <li class="source-item" title="{{ src }}">
+                  <span class="source-dot"></span>
+                  <span class="source-name">{{ src }}</span>
+                </li>
+              {% endfor %}
+            {% else %}
+              <li class="source-empty">No documents indexed yet.</li>
+            {% endif %}
+          </ul>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="reset-btn" class="btn btn-ghost full">
+          Clear Conversation
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="workspace">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menu-toggle" aria-label="Toggle sidebar">☰</button>
+        <div class="topbar-title">Document Q&amp;A</div>
+        <div class="topbar-hint">Enter to send · Shift+Enter for new line</div>
+      </header>
+
+      <div id="messages" class="messages">
+        {% if not history %}
+          <div class="welcome" id="welcome-screen">
+            <div class="welcome-icon">✦</div>
+            <h2>Ask your documents anything</h2>
+            <p>
+              Upload PDFs or index web pages in the sidebar. Your local
+              <strong>{{ health.chat_model }}</strong> model will retrieve context and answer with citations.
+            </p>
+            <div class="starter-grid">
+              <button type="button" class="starter-chip" data-prompt="Summarize the key points from the uploaded documents.">
+                Summarize key points
+              </button>
+              <button type="button" class="starter-chip" data-prompt="What are the main topics covered in my knowledge base?">
+                List main topics
+              </button>
+              <button type="button" class="starter-chip" data-prompt="Extract any important dates, numbers, or action items.">
+                Extract key facts &amp; dates
+              </button>
+            </div>
+          </div>
+        {% endif %}
+
+        {% for msg in history %}
+          <div class="msg-row {{ msg.role }}">
+            <div class="avatar">{{ 'You' if msg.role == 'user' else 'AI' }}</div>
+            <div class="msg-body">
+              <div class="msg-content">{{ msg.content }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="composer-wrap">
+        <form id="chat-form" class="composer">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Message RAG Studio..."
+            autocomplete="off"
+          ></textarea>
+          <button type="submit" class="send-btn" id="send-btn" aria-label="Send message">
+            ↑
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

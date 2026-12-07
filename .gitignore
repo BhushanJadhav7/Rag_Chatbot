@@ -1,4 +1,21 @@
-src/__pycache__
-src/faiss_index
-src/uploaded_pdfs
-src/conversation.json
+# Python / Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Environment & Secrets
+.env
+
+# Runtime Data & Indexes
+data/
+uploads/
+faiss_index/
+conversation.json
+*.log
+
+# IDE
+.vscode/
+.idea/
