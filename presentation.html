@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG Chatbot - Project Presentation</title>
+  <style>
+    :root {
+      --ink: #102038;
+      --muted: #5d6b82;
+      --navy: #0b1833;
+      --blue: #2f73e0;
+      --cyan: #48b7c7;
+      --violet: #7259d9;
+      --green: #27a57a;
+      --orange: #df8b35;
+      --red: #c95d68;
+      --paper: #f4f7fb;
+      --line: #dfe7f1;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: #09142a;
+    }
+
+    .deck { position: relative; width: 100%; height: 100%; }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      padding: 38px 64px 28px;
+      background: var(--paper);
+      opacity: 0;
+      transform: translateX(24px);
+      transition: opacity .28s ease, transform .28s ease;
+    }
+    .slide.active {
+      display: grid;
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .slide.dark {
+      color: var(--white);
+      background:
+        radial-gradient(circle at 82% 18%, rgba(72,183,199,.18), transparent 24%),
+        radial-gradient(circle at 15% 88%, rgba(114,89,217,.22), transparent 28%),
+        linear-gradient(135deg, #0b1833 0%, #13284c 100%);
+    }
+
+    .topline { display: flex; justify-content: space-between; align-items: center; }
+    .eyebrow {
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 2.2px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .slide.dark .eyebrow { color: #78d8e2; }
+    .slide-no { color: #9aa7ba; font-size: 12px; font-weight: 700; }
+    h1 { margin: 14px 0 8px; font-size: 58px; line-height: 1.02; letter-spacing: -2.5px; }
+    h2 { margin: 8px 0 18px; font-size: 38px; letter-spacing: -1.2px; }
+    h3 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 7px 0; line-height: 1.55; }
+    .lead { color: var(--muted); font-size: 20px; max-width: 820px; }
+    .slide.dark .lead { color: #cbd7ea; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8a98ad;
+      font-size: 11px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    .slide.dark .footer { border-color: rgba(255,255,255,.12); color: #9eb0ca; }
+
+    .content { min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+
+    .title-wrap { max-width: 920px; }
+    .title-wrap h1 { font-size: 68px; }
+    .accent { color: #63d2dc; }
+    .title-meta {
+      display: flex;
+      gap: 12px;
+      margin-top: 30px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.07);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+    .hero-orbit {
+      position: absolute;
+      right: 8%;
+      top: 18%;
+      width: 300px;
+      height: 300px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 50%;
+      opacity: .9;
+    }
+    .hero-orbit::before, .hero-orbit::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(72,183,199,.25);
+    }
+    .hero-orbit::before { inset: 44px; }
+    .hero-orbit::after { inset: 96px; background: rgba(72,183,199,.14); }
+    .orbit-dot {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #63d2dc;
+      top: 34px;
+      right: 58px;
+      box-shadow: 0 0 24px #63d2dc;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(31,54,91,.06);
+    }
+    .card.compact { padding: 14px; }
+    .card-title { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+    .card p { color: var(--muted); font-size: 14px; }
+
+    .problem-card { border-top: 4px solid var(--red); }
+    .solution-card { border-top: 4px solid var(--green); }
+    .icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #edf3fb;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+    .check { color: var(--green); font-weight: 900; }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: 1.05fr 1.2fr 1.05fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .stack { display: grid; gap: 10px; }
+    .node {
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      position: relative;
+    }
+    .node strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .node span { color: var(--muted); font-size: 12px; }
+    .node.flask { border-left: 4px solid var(--orange); }
+    .node.fastapi { border-left: 4px solid var(--green); }
+    .node.orchestrator { border-left: 4px solid var(--violet); background: #f6f3ff; }
+    .node.storage { border-left: 4px solid var(--blue); }
+    .node.ollama { border-left: 4px solid var(--cyan); }
+
+    .layer {
+      border-radius: 12px;
+      padding: 16px 12px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      text-align: center;
+      min-height: 92px;
+    }
+    .layer .num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: white;
+      background: var(--violet);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .layer:nth-child(2) .num { background: var(--blue); }
+    .layer:nth-child(3) .num { background: var(--cyan); }
+    .layer:nth-child(4) .num { background: var(--green); }
+    .layer:nth-child(5) .num { background: var(--orange); }
+    .layer span { display: block; color: var(--muted); font-size: 11px; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin: 14px 0;
+    }
+    .flow-step {
+      min-height: 118px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .flow-step b { display: block; margin: 8px 0 5px; }
+    .flow-step small { color: var(--muted); }
+    .arrow { text-align: center; color: #91a0b6; font-size: 20px; }
+
+    .api-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+    .endpoint {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0;
+      font-size: 13px;
+    }
+    .method {
+      border-radius: 6px;
+      background: #edf3fb;
+      color: var(--blue);
+      text-align: center;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 5px 0;
+    }
+    .method.post { background: #e9f7f2; color: var(--green); }
+    code { font-family: Consolas, monospace; color: #31435e; }
+
+    .tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .tech {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 112px;
+    }
+    .tech .tag { color: var(--blue); font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    .tech p { font-size: 13px; margin: 6px 0 0; }
+
+    .feature-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .feature {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .feature b { color: #78d8e2; }
+    .feature p { color: #cbd7ea; font-size: 13px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .timeline { display: grid; gap: 10px; }
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .timeline-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--blue);
+      color: white;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .nav {
+      position: fixed;
+      z-index: 50;
+      right: 22px;
+      bottom: 22px;
+      display: flex;
+      gap: 8px;
+    }
+    .nav button {
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(11,24,51,.88);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      font-size: 18px;
+    }
+    .nav button:hover { background: var(--blue); }
+    .progress {
+      position: fixed;
+      z-index: 50;
+      left: 0;
+      bottom: 0;
+      height: 4px;
+      background: var(--cyan);
+      transition: width .28s ease;
+    }
+    .counter {
+      position: fixed;
+      z-index: 50;
+      right: 24px;
+      top: 20px;
+      color: rgba(255,255,255,.7);
+      font-size: 11px;
+    }
+    .slide:not(.dark) + .counter { color: #7d899c; }
+
+    @media (max-width: 900px) {
+      .slide { padding: 28px 32px 22px; }
+      h1 { font-size: 44px; }
+      h2 { font-size: 30px; }
+      .grid-3, .grid-5, .tech-grid { grid-template-columns: repeat(2, 1fr); }
+      .architecture { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: repeat(4, 1fr); }
+      .arrow { display: none; }
+      .hero-orbit { display: none; }
+    }
+
+    @media print {
+      html, body { overflow: visible; background: white; }
+      .deck { height: auto; }
+      .slide, .slide.active {
+        position: relative;
+        display: grid;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        break-after: page;
+        opacity: 1;
+        transform: none;
+      }
+      .nav, .progress, .counter { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" id="deck">
+
+    <section class="slide dark active">
+      <div class="topline"><div class="eyebrow">Project presentation</div><div class="slide-no">01 / 11</div></div>
+      <div class="content">
+        <div class="title-wrap">
+          <h1>RAG <span class="accent">Chatbot</span></h1>
+          <p class="lead">A local, agent-based Retrieval-Augmented Generation workspace for grounded document and web question answering.</p>
+          <div class="title-meta">
+            <span class="pill">FastAPI + Flask</span>
+            <span class="pill">LangChain</span>
+            <span class="pill">FAISS</span>
+            <span class="pill">Ollama</span>
+          </div>
+        </div>
+        <div class="hero-orbit"><div class="orbit-dot"></div></div>
+      </div>
+      <div class="footer"><span>RAG Studio — Local AI Workspace</span><span>2026</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">01 · Problem &amp; purpose</div><div class="slide-no">02 / 11</div></div>
+      <div class="content">
+        <h2>From static documents to grounded answers</h2>
+        <div class="grid-2">
+          <article class="card problem-card">
+            <div class="icon">!</div>
+            <h3>Challenges</h3>
+            <p><span class="check">•</span> PDFs and web knowledge are difficult to search conversationally.</p>
+            <p><span class="check">•</span> General-purpose LLMs can hallucinate or lack private context.</p>
+            <p><span class="check">•</span> Teams need traceability back to source documents.</p>
+          </article>
+          <article class="card solution-card">
+            <div class="icon">✓</div>
+            <h3>Project goal</h3>
+            <p>Index selected knowledge locally, retrieve relevant chunks for a question, and generate concise answers with conversation-aware context and source citations.</p>
+            <p><b>Key principle:</b> relevant context first, local generation second.</p>
+          </article>
+        </div>
+      </div>
+      <div class="footer"><span>Problem statement</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">02 · Solution overview</div><div class="slide-no">03 / 11</div></div>
+      <div class="content">
+        <h2>One question, five coordinated layers</h2>
+        <div class="grid-5">
+          <div class="layer"><span class="num">1</span><b>Ingest</b><span>PDF / URL</span></div>
+          <div class="layer"><span class="num">2</span><b>Retrieve</b><span>Semantic search</span></div>
+          <div class="layer"><span class="num">3</span><b>Remember</b><span>Recent history</span></div>
+          <div class="layer"><span class="num">4</span><b>Generate</b><span>Local LLM</span></div>
+          <div class="layer"><span class="num">5</span><b>Orchestrate</b><span>Pipeline control</span></div>
+        </div>
+        <div class="grid-3" style="margin-top:18px">
+          <div class="card compact"><h3>Document Q&amp;A</h3><p>Upload PDFs and ask natural-language questions.</p></div>
+          <div class="card compact"><h3>Web Knowledge</h3><p>Index one or more webpages into the same store.</p></div>
+          <div class="card compact"><h3>Local Privacy</h3><p>Embeddings and chat inference run through local Ollama.</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Agentic solution</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">03 · System architecture</div><div class="slide-no">04 / 11</div></div>
+      <div class="content">
+        <h2>Layered architecture</h2>
+        <div class="architecture">
+          <div class="stack">
+            <div class="node flask"><strong>Flask Web UI</strong><span>Chat, PDF upload, URL input, sources, history</span></div>
+            <div class="node flask"><strong>Backend-for-Frontend</strong><span>Forwards requests to FastAPI</span></div>
+          </div>
+          <div class="stack">
+            <div class="node fastapi"><strong>FastAPI REST API</strong><span>/health · /chat · /ingest · /sources · /history · /reset</span></div>
+            <div class="node orchestrator"><strong>Orchestrator Agent</strong><span>Coordinates retrieval, generation, memory, and ingestion</span></div>
+            <div class="node storage"><strong>FAISS Vector Store</strong><span>Persistent embeddings and chunk metadata</span></div>
+          </div>
+          <div class="stack">
+            <div class="node"><strong>Ingestion Agent</strong><span>PyPDF / WebBaseLoader + chunking</span></div>
+            <div class="node"><strong>Retrieval + Memory</strong><span>Top-k context + JSON history</span></div>
+            <div class="node ollama"><strong>Ollama Runtime</strong><span>qwen2.5:7b + embedding model</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>FastAPI REST · Flask BFF · Local Ollama</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">04 · Ingestion pipeline</div><div class="slide-no">05 / 11</div></div>
+      <div class="content">
+        <h2>Knowledge-base construction</h2>
+        <div class="flow">
+          <div class="flow-step"><div>📄</div><b>Source</b><small>PDF or web URL</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><div>↓</div><b>Load</b><small>PyPDFLoader / WebBaseLoader</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><div>✂</div><b>Chunk</b><small>500 chars, 50 overlap</small></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><div>≋</div><b>Embed</b><small>mxbai-embed-large</small></div>
+          <div class="flow-step"><div>▦</div><b>Persist</b><small>FAISS index + pkl metadata</small></div>
+        </div>
+        <div class="grid-3">
+          <div class="card compact"><span class="card-title">PDF metadata</span><p>Source filename · page · source type</p></div>
+          <div class="card compact"><span class="card-title">URL metadata</span><p>Indexed URL · web source type</p></div>
+          <div class="card compact"><span class="card-title">Fallback</span><p>bge-m3 embedding model is configurable</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>RecursiveCharacterTextSplitter</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">05 · Retrieval &amp; generation</div><div class="slide-no">06 / 11</div></div>
+      <div class="content">
+        <h2>Retrieve context, then answer</h2>
+        <div class="grid-3">
+          <article class="card">
+            <div class="icon">⌕</div>
+            <h3>Retrieve</h3>
+            <p>Converts the question into an embedding and performs similarity search with configurable top-k retrieval.</p>
+            <p><code>k = 4</code> by default</p>
+          </article>
+          <article class="card">
+            <div class="icon">☷</div>
+            <h3>Ground</h3>
+            <p>Builds a context block with source labels. Retrieved documents and similarity scores are returned through the pipeline.</p>
+          </article>
+          <article class="card">
+            <div class="icon">AI</div>
+            <h3>Generate</h3>
+            <p>ChatOllama receives the system prompt, recent history, source context, and question at temperature <code>0.2</code>.</p>
+          </article>
+        </div>
+      </div>
+      <div class="footer"><span>Grounded generation: context + memory + question</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">06 · Memory &amp; orchestration</div><div class="slide-no">07 / 11</div></div>
+      <div class="content">
+        <h2>Conversation state and control flow</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>Memory Agent</h3>
+            <div class="timeline">
+              <div class="timeline-item"><div class="timeline-num">1</div><p>Stores Human and AI messages using LangChain message types.</p></div>
+              <div class="timeline-item"><div class="timeline-num">2</div><p>Keeps six recent turns in the generation prompt.</p></div>
+              <div class="timeline-item"><div class="timeline-num">3</div><p>Persists conversation in <code>data/conversation.json</code>.</p></div>
+              <div class="timeline-item"><div class="timeline-num">4</div><p>Supports clear/reset operations.</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Orchestrator Agent</h3>
+            <p><b>ask:</b> retrieve → ground → generate → save turn</p>
+            <p><b>ingest_pdf:</b> delegate PDF ingestion</p>
+            <p><b>ingest_urls:</b> delegate web ingestion</p>
+            <p><b>history / reset:</b> expose memory operations</p>
+            <p style="margin-top:14px;color:var(--green)"><b>Outcome:</b> each specialized agent remains independently testable.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Retrieval → Generation → Memory update</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">07 · API &amp; UI</div><div class="slide-no">08 / 11</div></div>
+      <div class="content">
+        <h2>REST backend and chat workspace</h2>
+        <div class="api-grid">
+          <div class="card">
+            <div class="endpoint"><span class="method">GET</span><code>/health</code></div>
+            <div class="endpoint"><span class="method post">POST</span><code>/chat</code></div>
+            <div class="endpoint"><span class="method post">POST</span><code>/ingest/pdf</code></div>
+            <div class="endpoint"><span class="method post">POST</span><code>/ingest/urls</code></div>
+            <div class="endpoint"><span class="method">GET</span><code>/sources</code></div>
+            <div class="endpoint"><span class="method">GET</span><code>/history</code></div>
+            <div class="endpoint"><span class="method post">POST</span><code>/reset</code></div>
+          </div>
+          <div class="card">
+            <h3>RAG Studio UI</h3>
+            <p>• Online/offline service status</p>
+            <p>• Chat model and embedding model display</p>
+            <p>• Multi-PDF upload</p>
+            <p>• Multi-line URL ingestion</p>
+            <p>• Indexed-source list and chunk count</p>
+            <p>• Starter prompts and clear-conversation action</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>FastAPI docs: 8000/docs · Flask UI: 5000</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">08 · Technology stack</div><div class="slide-no">09 / 11</div></div>
+      <div class="content">
+        <h2>Selected technologies</h2>
+        <div class="tech-grid">
+          <div class="tech"><span class="tag">Framework</span><h3>FastAPI</h3><p>Typed REST API and Swagger documentation</p></div>
+          <div class="tech"><span class="tag">Frontend</span><h3>Flask</h3><p>Web UI and backend-for-frontend proxy</p></div>
+          <div class="tech"><span class="tag">Orchestration</span><h3>LangChain</h3><p>Documents, prompts, messages, and chains</p></div>
+          <div class="tech"><span class="tag">Vector search</span><h3>FAISS</h3><p>Local similarity search and persistent index</p></div>
+          <div class="tech"><span class="tag">Language model</span><h3>Ollama</h3><p>qwen2.5:7b local generation</p></div>
+          <div class="tech"><span class="tag">Embeddings</span><h3>Ollama</h3><p>mxbai-embed-large with bge-m3 fallback</p></div>
+          <div class="tech"><span class="tag">Documents</span><h3>PyPDF</h3><p>PDF parsing and source metadata</p></div>
+          <div class="tech"><span class="tag">Deployment</span><h3>Docker</h3><p>API and web containers with shared data volume</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Python 3.11 · FAISS CPU · Ollama on host</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="topline"><div class="eyebrow">09 · Deployment &amp; usage</div><div class="slide-no">10 / 11</div></div>
+      <div class="content">
+        <h2>Run locally or with Docker Compose</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Local workflow</h3>
+            <p><code>python -m venv .venv</code></p>
+            <p><code>pip install -r requirements.txt</code></p>
+            <p><code>ollama pull qwen2.5:7b</code></p>
+            <p><code>ollama pull mxbai-embed-large</code></p>
+            <p><code>.\run_local.ps1</code></p>
+          </div>
+          <div class="card">
+            <h3>Docker workflow</h3>
+            <p><code>docker compose up --build</code></p>
+            <p>API container: <b>8000</b></p>
+            <p>Web container: <b>5000</b></p>
+            <p><code>data/</code> mounted to preserve indexes, uploads, and history</p>
+          </div>
+        </div>
+        <div class="feature-row" style="margin-top:18px">
+          <div class="card compact"><b>Test API</b><p>Open <code>/docs</code> for interactive Swagger requests.</p></div>
+          <div class="card compact"><b>Test UI</b><p>Index a PDF or URL, then submit a question.</p></div>
+          <div class="card compact"><b>Verify health</b><p>Check models and indexed chunk count.</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Windows PowerShell · Docker Compose · Host Ollama</span><span>RAG Chatbot</span></div>
+    </section>
+
+    <section class="slide dark">
+      <div class="topline"><div class="eyebrow">10 · Outcome &amp; roadmap</div><div class="slide-no">11 / 11</div></div>
+      <div class="content">
+        <h2>What the project delivers</h2>
+        <div class="feature-row">
+          <div class="feature"><b>Grounded</b><p>Answers are based on retrieved document context and identify sources.</p></div>
+          <div class="feature"><b>Conversational</b><p>Recent chat turns provide continuity across questions.</p></div>
+          <div class="feature"><b>Private</b><p>Knowledge, embeddings, and chat inference remain local.</p></div>
+          <div class="feature"><b>Extensible</b><p>Agents can be replaced or enhanced independently.</p></div>
+          <div class="feature"><b>Accessible</b><p>Natural-language UI plus documented REST endpoints.</p></div>
+          <div class="feature"><b>Deployable</b><p>Runs directly on Windows or through Docker Compose.</p></div>
+        </div>
+        <div style="margin-top:22px">
+          <p class="lead">Future scope: hybrid search, reranking, authentication, evaluation datasets, streaming responses, citations with page-level detail, and multi-user sessions.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Thank you · Questions</span><span>RAG Chatbot</span></div>
+    </section>
+
+  </main>
+
+  <div class="counter" id="counter"></div>
+  <div class="progress" id="progress"></div>
+  <nav class="nav" aria-label="Slide navigation">
+    <button id="prev" aria-label="Previous slide">←</button>
+    <button id="next" aria-label="Next slide">→</button>
+  </nav>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const progress = document.getElementById('progress');
+    const counter = document.getElementById('counter');
+    let current = 0;
+
+    function show(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+      progress.style.width = ((current + 1) / slides.length * 100) + '%';
+      counter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(current - 1));
+    document.getElementById('next').addEventListener('click', () => show(current + 1));
+    document.addEventListener('keydown', event => {
+      if (['ArrowRight', 'PageDown', ' '].includes(event.key)) show(current + 1);
+      if (['ArrowLeft', 'PageUp'].includes(event.key)) show(current - 1);
+      if (event.key === 'Home') show(0);
+      if (event.key === 'End') show(slides.length - 1);
+      if (event.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+    show(0);
+  </script>
+</body>
+</html>
